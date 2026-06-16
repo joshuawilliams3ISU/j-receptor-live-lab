@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>J-Receptor Live Lab: Integrated Lecture + Case Simulator</title>
+<style>
+:root{
+  --bg:#0f172a;--panel:#172033;--panel2:#111827;--text:#f8fafc;--muted:#cbd5e1;
+  --accent:#38bdf8;--danger:#ef4444;--warning:#f59e0b;--good:#22c55e;--blue:#60a5fa;
+  --purple:#a78bfa;--pink:#fb7185;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:radial-gradient(circle at top,#1e293b,#0f172a 60%);color:var(--text)}
+.app{width:1280px;min-height:720px;margin:0 auto;padding:22px 28px}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.title h1{font-size:31px;margin:0;color:#e0f2fe}
+.title div{font-size:15px;color:var(--muted);margin-top:3px}
+.tabs{display:flex;gap:8px}
+.tab,.navbtn,.miniBtn{border:1px solid rgba(148,163,184,.32);background:#0f172a;color:var(--text);border-radius:12px;padding:10px 13px;cursor:pointer;font-weight:700}
+.tab.active,.miniBtn.active{background:rgba(56,189,248,.18);border-color:var(--accent)}
+.mode{display:none}.mode.active{display:block}
+.card{background:rgba(23,32,51,.96);border:1px solid rgba(148,163,184,.28);border-radius:18px;padding:18px;box-shadow:0 10px 28px rgba(0,0,0,.25)}
+.lectureGrid{display:grid;grid-template-columns:1fr 330px;gap:18px}
+.slidebox{min-height:555px;display:flex;flex-direction:column;justify-content:space-between}
+.slideContent h2{font-size:38px;margin:0 0 14px;color:#7dd3fc}
+.slideContent h3{font-size:25px;margin:14px 0 8px;color:#f8fafc}
+.slideContent p,.slideContent li{font-size:22px;line-height:1.34;color:#e2e8f0}
+.slideContent table{width:100%;border-collapse:collapse;font-size:20px;margin-top:15px}
+.slideContent th,.slideContent td{border:1px solid rgba(148,163,184,.35);padding:10px;text-align:center}
+.slideContent th{background:#0f172a;color:#7dd3fc}
+.ask{background:#0f172a;border-left:7px solid var(--accent);padding:16px;border-radius:12px;margin-top:18px;font-size:24px;font-weight:800}
+.lectureNav{display:flex;justify-content:space-between;align-items:center;margin-top:15px}
+.speakerNotes{display:none}
+.speakerNotes.show{display:block}
+.speakerNotes h3{margin-top:0;color:#7dd3fc}
+.speakerNotes p{color:#e2e8f0;line-height:1.35;font-size:17px}
+.hiddenAnswer{display:none;background:#082f49;border-left:5px solid var(--good);padding:12px;border-radius:10px;margin-top:14px}
+.hiddenAnswer.show{display:block}
+.caseGrid{display:grid;grid-template-columns:310px 1fr 360px;gap:14px}
+.small-title{color:var(--accent);font-weight:800;text-transform:uppercase;letter-spacing:.05em;font-size:13px;margin-top:14px;margin-bottom:8px}
+.btnGroup{display:grid;gap:7px}
+button.choice{border:1px solid rgba(148,163,184,.35);background:#0f172a;color:var(--text);border-radius:12px;padding:9px 11px;font-size:14px;text-align:left;cursor:pointer;transition:.15s}
+button.choice:hover{transform:translateY(-1px);border-color:var(--accent)}
+button.choice.active{background:rgba(56,189,248,.18);border-color:var(--accent)}
+.patient p{margin:7px 0;line-height:1.25;color:var(--muted)}
+.scene{min-height:520px;position:relative;overflow:hidden}
+.alveolusWrap{height:292px;position:relative;display:flex;justify-content:center;align-items:center}
+.alveolus{width:285px;height:218px;border-radius:48% 52% 45% 55%;background:linear-gradient(to bottom,rgba(226,232,240,.95),rgba(191,219,254,.9));border:7px solid #e2e8f0;position:relative;overflow:hidden;box-shadow:0 0 35px rgba(96,165,250,.25);z-index:2}
+.fluid{position:absolute;bottom:0;left:0;width:100%;height:80%;background:linear-gradient(to top,rgba(96,165,250,.95),rgba(147,197,253,.65));transition:height .7s ease}
+.fluid.bubble:before,.fluid.bubble:after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.55);animation:bubble 1.4s infinite}
+.fluid.bubble:before{width:12px;height:12px;left:70px;bottom:20px}.fluid.bubble:after{width:18px;height:18px;left:185px;bottom:38px;animation-delay:.5s}
+@keyframes bubble{from{transform:translateY(25px);opacity:.3}to{transform:translateY(-80px);opacity:1}}
+.capillary{position:absolute;width:420px;height:58px;bottom:33px;left:50%;transform:translateX(-50%);border-radius:999px;background:linear-gradient(90deg,#2563eb,#7c3aed,#ef4444);opacity:.92;border:3px solid rgba(255,255,255,.35);z-index:1}
+.capPressureDrop{animation:pressureDrop .9s 1}
+@keyframes pressureDrop{0%{box-shadow:0 0 0 0 rgba(239,68,68,.9)}100%{box-shadow:0 0 0 42px rgba(239,68,68,0)}}
+.jnode{position:absolute;right:94px;top:112px;width:50px;height:50px;border-radius:999px;background:var(--danger);border:4px solid #fecaca;box-shadow:0 0 28px var(--danger);animation:pulse .5s infinite alternate;z-index:3}
+@keyframes pulse{from{transform:scale(1);opacity:.75}to{transform:scale(1.18);opacity:1}}
+.jlabel{position:absolute;right:34px;top:168px;width:170px;text-align:center;color:#fecaca;font-weight:800;font-size:13px;z-index:4}
+.o2label{position:absolute;left:35px;top:54px;color:#bae6fd;font-weight:800;font-size:15px}
+.venousPool{position:absolute;left:18px;bottom:14px;width:165px;height:78px;border-radius:18px;background:rgba(59,130,246,.18);border:2px dashed rgba(96,165,250,.7);display:none;padding:9px;font-size:13px;color:#bfdbfe}
+.venousPool.show{display:block;animation:pool .8s 1}
+@keyframes pool{from{transform:scale(.85);opacity:.2}to{transform:scale(1);opacity:1}}
+.meters{display:grid;gap:8px;margin-top:10px}
+.meter-label{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:3px}
+.bar{height:12px;background:#0f172a;border-radius:999px;overflow:hidden;border:1px solid rgba(148,163,184,.25)}
+.fill{height:100%;width:50%;background:linear-gradient(90deg,var(--good),var(--warning),var(--danger));transition:width .55s ease}
+.predGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:13px}
+.predBox{background:#0f172a;border:1px solid rgba(148,163,184,.26);border-radius:12px;padding:10px}
+.predBox .label{font-size:13px;color:var(--muted);margin-bottom:6px}
+.predBox button{width:100%;margin:2px 0;padding:7px;border-radius:8px;background:#111827;color:white;border:1px solid rgba(148,163,184,.3);cursor:pointer}
+.predBox button.selected{border-color:var(--accent);background:rgba(56,189,248,.18)}
+.predResult{font-size:12px;margin-top:5px;min-height:16px}
+.vitals{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vital{background:#0f172a;border-radius:14px;padding:10px;border:1px solid rgba(148,163,184,.25)}
+.vital .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.vital .value{font-size:28px;font-weight:900;margin-top:2px}
+.abg{margin-top:12px;display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+.abgBox{background:#0f172a;border-radius:12px;padding:9px;text-align:center;border:1px solid rgba(148,163,184,.25)}
+.abgBox .label{color:var(--muted);font-size:12px}.abgBox .value{font-size:21px;font-weight:900;margin-top:2px}
+.teaching{margin-top:12px;border-radius:14px;padding:13px;background:rgba(15,23,42,.9);border-left:6px solid var(--danger);min-height:132px;line-height:1.3;font-size:15px}
+.status{font-size:19px;font-weight:900;margin-bottom:6px}
+.score{margin-top:12px;background:#0f172a;border:1px solid rgba(148,163,184,.25);border-radius:14px;padding:12px}
+.score .big{font-size:30px;font-weight:900;color:#7dd3fc}
+.actions{display:flex;gap:8px;margin-top:10px}
+.actions button{flex:1;text-align:center;border:1px solid rgba(148,163,184,.35);background:#0f172a;color:white;border-radius:12px;padding:10px;cursor:pointer;font-weight:800}
+.actions button.primary{background:rgba(34,197,94,.16);border-color:var(--good)}
+.actions button.reset{background:rgba(239,68,68,.16);border-color:var(--danger)}
+.instructorPanel{display:none;margin-top:12px;background:#082f49;border-left:5px solid var(--good);padding:12px;border-radius:12px;color:#e0f2fe;font-size:15px;line-height:1.32}
+.instructorPanel.show{display:block}
+.footer{margin-top:10px;text-align:center;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="title">
+      <h1>J-Receptor Live Lab: From ABG to Bedside Treatment</h1>
+      <div>Integrated 5-minute lecture + NBRC-style case simulator</div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="setMode('lecture')">Slide Mode</button>
+      <button class="tab" onclick="setMode('case')">Case Mode</button>
+      <button class="tab" onclick="toggleInstructor()">Instructor Mode</button>
+    </div>
+  </div>
+
+  <div id="lecture" class="mode active">
+    <div class="lectureGrid">
+      <div class="card slidebox">
+        <div class="slideContent" id="slideContent"></div>
+        <div class="lectureNav">
+          <button class="navbtn" onclick="prevSlide()">Previous</button>
+          <div id="slideNum">Slide 1 / 6</div>
+          <button class="navbtn" onclick="nextSlide()">Next</button>
+        </div>
+      </div>
+      <div class="card speakerNotes">
+        <h3>Instructor Notes</h3>
+        <p id="notesText"></p>
+        <button class="navbtn" onclick="toggleAnswer()">Show / Hide Answer</button>
+        <div class="hiddenAnswer" id="hiddenAnswer"></div>
+        <div class="actions">
+          <button class="primary" onclick="setMode('case')">Open Case Mode</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="case" class="mode">
+    <div class="caseGrid">
+      <div class="card patient">
+        <h2>Patient Presentation</h2>
+        <p><strong>65-year-old male</strong> with CHF, HTN, EF 20%.</p>
+        <p>Severe dyspnea, tripod position, diffuse crackles, pink frothy sputum.</p>
+
+        <div class="small-title">Oxygen / Positive Pressure</div>
+        <div class="btnGroup">
+          <button class="choice o2 active" data-o2="21">Room Air — 21%</button>
+          <button class="choice o2" data-o2="40">Nasal Cannula — 40%</button>
+          <button class="choice o2" data-o2="100">NRB Mask — 100%</button>
+          <button class="choice o2" data-o2="cpap">CPAP 10 cmH₂O</button>
+          <button class="choice o2" data-o2="bipap">BiPAP 14/8 — Caution: low CO₂</button>
+        </div>
+
+        <div class="small-title">Fluid / Pressure Therapy</div>
+        <div class="btnGroup">
+          <button class="choice tx active" data-tx="none">No Lasix / No Nitro</button>
+          <button class="choice tx" data-tx="lasix40">Lasix 40 mg IV</button>
+          <button class="choice tx" data-tx="lasix80">Lasix 80 mg IV</button>
+          <button class="choice tx" data-tx="nitro">Nitroglycerin Infusion</button>
+          <button class="choice tx" data-tx="combo">Lasix + Nitro</button>
+        </div>
+
+        <div class="actions">
+          <button class="primary" onclick="applyTherapy()">Apply Therapy</button>
+          <button class="reset" onclick="resetSim()">Reset</button>
+        </div>
+      </div>
+
+      <div class="card scene">
+        <h2>The Drowning Alveolus</h2>
+        <div class="alveolusWrap">
+          <div class="o2label" id="o2label">FiO₂: 21%</div>
+          <div class="alveolus"><div class="fluid bubble" id="fluid"></div></div>
+          <div class="capillary" id="capillary"></div>
+          <div class="jnode" id="jnode"></div>
+          <div class="jlabel" id="jlabel">J-Receptors: MAX FIRING</div>
+          <div class="venousPool" id="venousPool">Nitro effect:<br>venous pooling ↓ preload</div>
+        </div>
+
+        <div class="meters">
+          <div><div class="meter-label"><span>Alveolar / Interstitial Fluid</span><span id="fluidText">80%</span></div><div class="bar"><div class="fill" id="fluidBar"></div></div></div>
+          <div><div class="meter-label"><span>J-Receptor Activity</span><span id="jText">100%</span></div><div class="bar"><div class="fill" id="jBar"></div></div></div>
+          <div><div class="meter-label"><span>Pulmonary Capillary Pressure</span><span id="pcwpText">32 mmHg</span></div><div class="bar"><div class="fill" id="pcwpBar"></div></div></div>
+        </div>
+
+        <div class="predGrid">
+          <div class="predBox"><div class="label">Predict RR</div><button onclick="predict('rr','up')">↑</button><button onclick="predict('rr','same')">Same</button><button onclick="predict('rr','down')">↓</button><div class="predResult" id="rrPred"></div></div>
+          <div class="predBox"><div class="label">Predict PaO₂</div><button onclick="predict('pao2','up')">↑</button><button onclick="predict('pao2','same')">Same</button><button onclick="predict('pao2','down')">↓</button><div class="predResult" id="pao2Pred"></div></div>
+          <div class="predBox"><div class="label">Predict J-Receptors</div><button onclick="predict('j','up')">↑</button><button onclick="predict('j','same')">Same</button><button onclick="predict('j','down')">↓</button><div class="predResult" id="jPred"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Live Bedside Data</h2>
+        <div class="vitals">
+          <div class="vital"><div class="label">Heart Rate</div><div class="value" id="hr">128</div></div>
+          <div class="vital"><div class="label">Resp Rate</div><div class="value" id="rr">38</div></div>
+          <div class="vital"><div class="label">SpO₂</div><div class="value" id="spo2">81%</div></div>
+          <div class="vital"><div class="label">BP</div><div class="value" id="bp">190/110</div></div>
+        </div>
+
+        <div class="abg">
+          <div class="abgBox"><div class="label">pH</div><div class="value" id="ph">7.54</div></div>
+          <div class="abgBox"><div class="label">PaCO₂</div><div class="value" id="paco2">27</div></div>
+          <div class="abgBox"><div class="label">PaO₂</div><div class="value" id="pao2">48</div></div>
+          <div class="abgBox"><div class="label">HCO₃</div><div class="value" id="hco3">23</div></div>
+        </div>
+
+        <div class="teaching" id="teaching">
+          <div class="status">CRITICAL DISTRESS</div>
+          Pulmonary congestion is stretching the interstitium next to the capillaries. J-receptors are firing through vagal C-fibers, forcing rapid shallow breathing.
+        </div>
+
+        <div class="score">
+          <div>Case Score</div>
+          <div class="big" id="score">0 / 10</div>
+          <div id="scoreText">Choose therapy, make predictions, then apply treatment.</div>
+        </div>
+
+        <div class="instructorPanel" id="instructorPanel">
+          <strong>Instructor Answer:</strong><br>
+          Oxygen alone can improve PaO₂ while RR remains high because the fluid stimulus is still activating J-receptors. CPAP reduces alveolar flooding and preload. BiPAP adds pressure support and can blow off additional CO₂, so it is not automatically the best choice when PaCO₂ is already low. Nitro lowers preload and pulmonary capillary pressure; at higher doses it lowers afterload. Lasix removes excess volume.
+        </div>
+      </div>
+    </div>
+    <div class="footer">Instructor Mode shows private notes. Student answer feedback still appears after predictions/treatment are applied.</div>
+  </div>
+</div>
+
+<script>
+let instructor=false, currentSlide=0;
+const slides=[
+{title:"Slide 1 — The Patient is Drowning",body:`<h3>Case Start</h3><p><strong>65-year-old male</strong> with CHF, EF 20%, HTN.</p><p>Severe dyspnea, tripod position, diffuse crackles, pink frothy sputum.</p><table><tr><th>HR</th><th>RR</th><th>BP</th><th>SpO₂</th></tr><tr><td>128</td><td>38</td><td>190/110</td><td>81%</td></tr></table><div class="ask">Ask: What is killing this patient right now?</div>`,notes:"Let students name the obvious: hypoxemia, pulmonary edema, CHF. Then steer them toward the reflex question: why is he breathing so fast?",answer:"He is hypoxemic, but the severe air hunger is being driven by pulmonary congestion stimulating J-receptors."},
+{title:"Slide 2 — Oxygen First",body:`<h3>Intervention #1</h3><p>Open Case Mode and select <strong>NRB Mask — 100%</strong>.</p><p>Do not select CPAP, Lasix, or Nitro yet.</p><div class="ask">Predict before clicking: Will RR, PaO₂, and J-receptor firing improve?</div>`,notes:"This is the trap. Many students expect the patient to calm down when the oxygen saturation improves.",answer:"PaO₂ and SpO₂ rise, but RR and J-receptor firing remain high because oxygen does not remove interstitial edema."},
+{title:"Slide 3 — CPAP Treats More Than Oxygenation",body:`<h3>Intervention #2</h3><p>Reset. Select <strong>CPAP 10 cmH₂O</strong>.</p><p>Watch the alveolar fluid, capillary pressure, J-receptor activity, RR, and PaCO₂.</p><div class="ask">Ask: Why did RR improve this time?</div>`,notes:"Emphasize that CPAP recruits alveoli, improves FRC, reduces preload, and reduces the pressure gradient driving fluid into the lungs.",answer:"RR improves because positive pressure reduces the fluid/pressure stimulus that is activating J-receptors."},
+{title:"Slide 4 — Lasix and Nitro",body:`<h3>Intervention #3</h3><p>Add <strong>Lasix</strong>, <strong>Nitro</strong>, or <strong>Lasix + Nitro</strong>.</p><p>Nitro lowers preload and pulmonary capillary pressure. Lasix removes excess volume.</p><div class="ask">Ask: Which therapy is fastest for distress: oxygen alone, CPAP, Nitro, or Lasix?</div>`,notes:"Clarify that nitro is not a direct J-receptor medication. It reduces the upstream hydrostatic pressure causing edema.",answer:"CPAP often gives the fastest respiratory relief. Nitro helps especially in hypertensive pulmonary edema by reducing preload/afterload. Lasix helps volume removal but is not always immediate."},
+{title:"Slide 5 — The ABG Trap",body:`<h3>Initial ABG</h3><table><tr><th>pH</th><th>PaCO₂</th><th>PaO₂</th><th>HCO₃</th></tr><tr><td>7.54</td><td>27</td><td>48</td><td>23</td></tr></table><div class="ask">Ask: Why is the patient alkalotic?</div>`,notes:"Students may say hypoxia. Push them: what caused the CO₂ to fall?",answer:"J-receptor mediated tachypnea lowers PaCO₂, creating acute respiratory alkalosis."},
+{title:"Slide 6 — Final Challenge",body:`<h3>NBRC-Style Decision</h3><p>The patient remains tachypneic after NRB. SpO₂ improves from 81% to 94%, but RR remains 38.</p><div class="ask">Best next step: more oxygen, CPAP, diuresis/afterload reduction, BiPAP, or wait?</div><p><strong>Clinical pearl:</strong> Oxygen treats hypoxemia. CPAP, Nitro, and Lasix treat congestion.</p>`,notes:"This is the synthesis moment. The pulse ox can look better while the patient still feels like they are drowning.",answer:"Escalate to CPAP/PEEP-focused positive pressure and treat pulmonary edema. Be cautious with BiPAP when PaCO₂ is already low unless the patient is tiring, failing ventilation, or has another indication for ventilatory assistance."}
+];
+
+function renderSlide(){
+ const s=slides[currentSlide];
+ document.getElementById('slideContent').innerHTML=`<h2>${s.title}</h2>${s.body}`;
+ document.getElementById('notesText').textContent=s.notes;
+ document.getElementById('hiddenAnswer').textContent=s.answer;
+ document.getElementById('hiddenAnswer').classList.remove('show');
+ document.getElementById('slideNum').textContent=`Slide ${currentSlide+1} / ${slides.length}`;
+}
+function nextSlide(){currentSlide=(currentSlide+1)%slides.length;renderSlide()}
+function prevSlide(){currentSlide=(currentSlide-1+slides.length)%slides.length;renderSlide()}
+function toggleAnswer(){document.getElementById('hiddenAnswer').classList.toggle('show')}
+function setMode(m){
+ document.querySelectorAll('.mode').forEach(x=>x.classList.remove('active'));
+ document.getElementById(m).classList.add('active');
+ document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+ document.querySelector(`.tab[onclick="setMode('${m}')"]`)?.classList.add('active');
+}
+function toggleInstructor(){
+ instructor=!instructor;
+ document.getElementById('instructorPanel').classList.toggle('show',instructor);
+ document.querySelector('.speakerNotes').classList.toggle('show',instructor);
+ document.querySelectorAll('.tab')[2].classList.toggle('active',instructor);
+}
+renderSlide();
+
+let state={o2:"21",tx:"none"};
+let previous={rr:38,pao2:48,j:100};
+let predictions={rr:null,pao2:null,j:null};
+
+document.querySelectorAll(".o2").forEach(btn=>btn.addEventListener("click",()=>{
+ document.querySelectorAll(".o2").forEach(b=>b.classList.remove("active"));btn.classList.add("active");state.o2=btn.dataset.o2;
+}));
+document.querySelectorAll(".tx").forEach(btn=>btn.addEventListener("click",()=>{
+ document.querySelectorAll(".tx").forEach(b=>b.classList.remove("active"));btn.classList.add("active");state.tx=btn.dataset.tx;
+}));
+
+function predict(param,val){
+ predictions[param]=val;
+ const box=event.target.parentElement;
+ box.querySelectorAll('button').forEach(b=>b.classList.remove('selected'));
+ event.target.classList.add('selected');
+}
+
+function calc(){
+ let fio2=21,support=0,pressureSupport=0;
+ if(state.o2==="40"){fio2=40;support=1}
+ if(state.o2==="100"){fio2=100;support=2}
+ if(state.o2==="cpap"){fio2=60;support=3;pressureSupport=1}
+ if(state.o2==="bipap"){fio2=65;support=4;pressureSupport=2}
+ let txEffect=0,pressureDrop=0;
+ if(state.tx==="lasix40"){txEffect=18;pressureDrop=5}
+ if(state.tx==="lasix80"){txEffect=30;pressureDrop=9}
+ if(state.tx==="nitro"){txEffect=10;pressureDrop=12}
+ if(state.tx==="combo"){txEffect=38;pressureDrop=17}
+ let fluid=Math.max(12,80-txEffect-(pressureSupport*16));
+ let pcwp=Math.max(10,32-pressureDrop-(pressureSupport*5));
+ let j=Math.max(8,Math.round((fluid*.7)+(pcwp*1.4))); if(j>100)j=100;
+ let rr=Math.round(18+j*.20);
+ let hr=Math.round(88+j*.40);
+ let systolic=Math.round(130+pcwp*1.9), diastolic=Math.round(75+pcwp*1.1);
+ let pao2Base=45+(fio2-21)*.55+support*5-fluid*.08; if(pressureSupport>0)pao2Base+=12+pressureSupport*6;
+ let pao2=Math.round(Math.min(210,Math.max(45,pao2Base)));
+ let spo2=Math.round(Math.min(99,Math.max(78,70+(pao2*.32))));
+ let paco2=Math.round(43-(rr-16)*.55);
+ if(state.o2==="bipap") paco2 -= 5; // pressure support can worsen hypocapnia in an already tachypneic CHF patient
+ paco2=Math.max(22,Math.min(45,paco2));
+ let ph=(7.40+((40-paco2)*.009)).toFixed(2);
+ let hco3=Math.round(24-((7.40-ph)*10));
+ return {fio2,fluid,pcwp,j,rr,hr,systolic,diastolic,pao2,spo2,paco2,ph,hco3};
+}
+function direction(newv,oldv){if(newv>oldv+1)return"up";if(newv<oldv-1)return"down";return"same"}
+function applyTherapy(){
+ const d=calc();
+ document.getElementById("fluid").style.height=d.fluid+"%";document.getElementById("fluidBar").style.width=d.fluid+"%";
+ document.getElementById("jBar").style.width=d.j+"%";document.getElementById("pcwpBar").style.width=Math.min(100,d.pcwp*3)+"%";
+ document.getElementById("fluidText").textContent=Math.round(d.fluid)+"%";document.getElementById("jText").textContent=d.j+"%";document.getElementById("pcwpText").textContent=d.pcwp+" mmHg";document.getElementById("o2label").textContent="FiO₂: "+d.fio2+"%";
+ document.getElementById("hr").textContent=d.hr;document.getElementById("rr").textContent=d.rr;document.getElementById("spo2").textContent=d.spo2+"%";document.getElementById("bp").textContent=d.systolic+"/"+d.diastolic;
+ document.getElementById("ph").textContent=d.ph;document.getElementById("paco2").textContent=d.paco2;document.getElementById("pao2").textContent=d.pao2;document.getElementById("hco3").textContent=d.hco3;
+ const cap=document.getElementById("capillary");cap.classList.remove("capPressureDrop");void cap.offsetWidth;cap.classList.add("capPressureDrop");
+ document.getElementById("venousPool").classList.toggle("show",state.tx==="nitro"||state.tx==="combo");
+ const jnode=document.getElementById("jnode"), jlabel=document.getElementById("jlabel");
+ jnode.style.animationDuration=d.j>75?".5s":d.j>40?".9s":"1.6s";
+ jnode.style.background=d.j>75?"var(--danger)":d.j>40?"var(--warning)":"var(--good)";
+ jnode.style.boxShadow=d.j>75?"0 0 28px var(--danger)":d.j>40?"0 0 24px var(--warning)":"0 0 20px var(--good)";
+ jlabel.textContent=d.j>75?"J-Receptors: MAX FIRING":d.j>40?"J-Receptors: MODERATE":"J-Receptors: QUIET";
+ let correct=0,total=0;
+ [["rr",d.rr],["pao2",d.pao2],["j",d.j]].forEach(([p,val])=>{
+   const actual=direction(val,previous[p]);
+   const el=document.getElementById(p+"Pred");
+   if(predictions[p]){total++; if(predictions[p]===actual){correct++; el.textContent="Correct: "+actual; el.style.color="var(--good)"} else {el.textContent="Actual: "+actual; el.style.color="var(--warning)"}}
+ });
+ let therapyScore=0,msg="";
+ if(state.o2==="100"&&state.tx==="none"){therapyScore=3;msg="NRB improves PaO₂ but leaves congestion and J-receptor firing high."}
+ else if((state.o2==="cpap"||state.o2==="bipap")&&state.tx==="none"){therapyScore=7;msg="Good: positive pressure treats oxygenation and congestion, but volume/pressure still need management."}
+ else if(state.o2==="cpap"&&(state.tx==="nitro"||state.tx==="lasix80"||state.tx==="combo")){
+   therapyScore=9;
+   if(state.tx==="combo")therapyScore=10;
+   msg="Strong choice: CPAP plus pressure/volume reduction treats pulmonary edema without adding unnecessary ventilatory support.";
+ }
+ else if(state.o2==="bipap"&&(state.tx==="nitro"||state.tx==="lasix80"||state.tx==="combo")){
+   therapyScore=7;
+   msg="Partial credit: BiPAP improves oxygenation and pressure, but pressure support may worsen the existing respiratory alkalosis by blowing off more CO₂. CPAP would be cleaner unless the patient is tiring or ventilatory failure is developing.";
+ }
+ else if(state.o2==="bipap"&&state.tx==="none"){
+   therapyScore=5;
+   msg="Caution: BiPAP gives positive pressure but also adds pressure support. With PaCO₂ already low, it may worsen alkalosis unless the patient is fatiguing or failing ventilation.";
+ }
+ else if(state.tx==="nitro"||state.tx==="lasix80"||state.tx==="combo"){therapyScore=6;msg="You treated pressure/volume, but this patient still needs CPAP/PEEP-focused positive pressure support."}
+ else {therapyScore=1;msg="Minimal improvement. The patient remains flooded and tachypneic."}
+ let predBonus= total? Math.round((correct/total)*2):0;
+ let finalScore=Math.min(10,therapyScore+predBonus);
+ document.getElementById("score").textContent=finalScore+" / 10";
+ document.getElementById("scoreText").textContent=msg+(total?` Prediction bonus: ${correct}/${total}.`:" Make predictions before applying for bonus points.");
+ const teach=document.getElementById("teaching");
+ if(d.j>75 && state.o2==="100" && state.tx==="none") teach.innerHTML='<div class="status">OXYGENATION IMPROVED, DYSPNEA PERSISTS</div>NRB raises FiO₂ and improves PaO₂/SpO₂, but the alveolar interstitium is still flooded. J-receptors are still firing, so RR remains high.';
+ else if(d.j>75) teach.innerHTML='<div class="status">CRITICAL DISTRESS</div>Pulmonary congestion is still stretching the interstitium next to capillaries. The patient remains air hungry.';
+ else if(state.o2==="bipap") teach.innerHTML='<div class="status">BIPAP CAUTION</div>Positive pressure helps pulmonary edema, but pressure support can increase minute ventilation and drop PaCO₂ further. In this alkalotic CHF patient, CPAP is usually the cleaner teaching choice unless fatigue or ventilatory failure appears.';
+ else if(d.j>40) teach.innerHTML='<div class="status">PARTIAL IMPROVEMENT</div>Fluid and pulmonary capillary pressure are falling. J-receptor firing decreases and PaCO₂ rises toward normal as RR improves.';
+ else teach.innerHTML='<div class="status">CAUSE TREATED</div>Positive pressure plus fluid/pressure reduction lowered interstitial congestion. J-receptor stimulation dropped, improving RR, dyspnea, and ABG.';
+ previous={rr:d.rr,pao2:d.pao2,j:d.j};
+}
+function resetSim(){
+ state={o2:"21",tx:"none"};previous={rr:38,pao2:48,j:100};predictions={rr:null,pao2:null,j:null};
+ document.querySelectorAll(".o2,.tx").forEach(b=>b.classList.remove("active"));
+ document.querySelector('.o2[data-o2="21"]').classList.add("active");document.querySelector('.tx[data-tx="none"]').classList.add("active");
+ document.querySelectorAll('.predBox button').forEach(b=>b.classList.remove('selected'));
+ ["rrPred","pao2Pred","jPred"].forEach(id=>document.getElementById(id).textContent="");
+ document.getElementById("fluid").style.height="80%";document.getElementById("fluidBar").style.width="80%";document.getElementById("jBar").style.width="100%";document.getElementById("pcwpBar").style.width="96%";
+ document.getElementById("fluidText").textContent="80%";document.getElementById("jText").textContent="100%";document.getElementById("pcwpText").textContent="32 mmHg";document.getElementById("o2label").textContent="FiO₂: 21%";
+ document.getElementById("hr").textContent="128";document.getElementById("rr").textContent="38";document.getElementById("spo2").textContent="81%";document.getElementById("bp").textContent="190/110";
+ document.getElementById("ph").textContent="7.54";document.getElementById("paco2").textContent="27";document.getElementById("pao2").textContent="48";document.getElementById("hco3").textContent="23";
+ document.getElementById("venousPool").classList.remove("show");document.getElementById("score").textContent="0 / 10";document.getElementById("scoreText").textContent="Choose therapy, make predictions, then apply treatment.";
+ document.getElementById("teaching").innerHTML='<div class="status">CRITICAL DISTRESS</div>Pulmonary congestion is stretching the interstitium next to the capillaries. J-receptors are firing through vagal C-fibers, forcing rapid shallow breathing.';
+}
+</script>
+</body>
+</html>
